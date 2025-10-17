@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neuroplasticity: GA Convergence — Sim | Table | Live Charts</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Space+Grotesk:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --panel: #0b1424cc;
+        --border: #1f2d46;
+        --ink: #e8f0ff;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #06101f;
+        color: var(--ink);
+        font-family: Inter, system-ui, Segoe UI, Roboto, Arial;
+        overflow: hidden;
+      }
+      .title {
+        position: fixed;
+        left: 16px;
+        top: 12px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #0d1627cc, #0a1322cc);
+        border: 1px solid #1f2d46cc;
+        backdrop-filter: blur(8px);
+        font-family: Space Grotesk, Inter;
+        font-weight: 700;
+        font-size: 14px;
+        color: #cfe3ff;
+        box-shadow: 0 8px 24px #0006;
+        user-select: none;
+      }
+      /* Tabs */
+      #tabs {
+        position: fixed;
+        left: 16px;
+        top: 60px;
+        display: flex;
+        gap: 8px;
+        z-index: 5;
+      }
+      .tabbtn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: #0e1a2f;
+        color: #cfe3ff;
+        border-radius: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .tabbtn.active {
+        background: #21365f;
+      }
+      /* Panels */
+      .panel {
+        position: fixed;
+        inset: 0 0 0 0;
+      }
+      #simPanel {
+        z-index: 1;
+      }
+      #tablePanel,
+      #chartPanel {
+        display: none;
+        z-index: 2;
+      }
+      .box {
+        position: absolute;
+        inset: 100px 16px 100px 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 10px 30px #0008;
+        padding: 12px;
+      }
+
+      /* Legend + UI */
+      .legend {
+        position: fixed;
+        right: 16px;
+        top: 12px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        backdrop-filter: blur(8px);
+        font-size: 12px;
+        color: #b7c9e6;
+        z-index: 5;
+      }
+      .legend div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .tag {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        box-shadow: 0 0 10px currentColor;
+      }
+
+      #ui {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: linear-gradient(180deg, #0b1424cc, #080f1acc);
+        backdrop-filter: blur(10px);
+        border: 1px solid #20324ecc;
+        border-radius: 16px;
+        padding: 12px 14px;
+        align-items: center;
+        box-shadow: 0 10px 30px #0008;
+        z-index: 5;
+      }
+      .btn {
+        appearance: none;
+        border: none;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        background: linear-gradient(180deg, #1a2a42, #132133);
+        color: #e0eeff;
+        border: 1px solid #294166;
+        box-shadow: inset 0 0 0 1px #0004, 0 6px 16px #0008;
+        letter-spacing: 0.2px;
+        transition: transform 0.08s ease, filter 0.2s ease;
+      }
+      .btn:hover {
+        filter: brightness(1.08);
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn.primary {
+        background: linear-gradient(180deg, #3349a5, #25338c);
+        border-color: #5061c4;
+      }
+      .btn.warn {
+        background: linear-gradient(180deg, #9a2f2f, #6b1e1e);
+        border-color: #be4f4f;
+      }
+      .chip {
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #0f2037;
+        border: 1px solid #243a5b;
+        color: #bcd1e7;
+        font-size: 12px;
+      }
+      .slider {
+        display: grid;
+        grid-template-columns: 80px min(40vw, 320px) 48px;
+        gap: 10px;
+        align-items: center;
+        min-width: 260px;
+      }
+      .slider input {
+        accent-color: #8a7dff;
+        width: 100%;
+      }
+      .slider span:first-child {
+        justify-self: end;
+        opacity: 0.9;
+      }
+
+      /* Table */
+      #stats {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      #stats th,
+      #stats td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #142441;
+      }
+      #stats th {
+        position: sticky;
+        top: 0;
+        background: #0d1627;
+      }
+      #stats tr:nth-child(even) {
+        background: #0c1426;
+      }
+      #stats tfoot td {
+        font-weight: 700;
+        color: #bcd1e7;
+        background: #0d1627;
+      }
+
+      /* Charts grid */
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
+        grid-auto-rows: 320px;
+        gap: 12px;
+        height: 100%;
+      }
+      .chartbox {
+        background: #0f1a2f;
+        border: 1px solid #1b2a49;
+        border-radius: 12px;
+        padding: 8px;
+      }
+      #msg {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 76px;
+        font-size: 12px;
+        color: #9fb3c8;
+        letter-spacing: 0.2px;
+        opacity: 0.8;
+        z-index: 5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">
+      🧠 <strong>Neuroplasticity Playground</strong> — Sim · Table · Live Charts
+    </div>
+    <div id="tabs">
+      <button class="tabbtn active" data-tab="sim">Simulation</button>
+      <button class="tabbtn" data-tab="table">Stats Table</button>
+      <button class="tabbtn" data-tab="charts">Live Charts</button>
+    </div>
+    <div class="legend">
+      <div><span class="tag" style="color: #6cf"></span> Healthy neuron</div>
+      <div><span class="tag" style="color: #ff6b6b"></span> Damaged neuron</div>
+      <div>
+        <span class="tag" style="color: #5cff87"></span> Reinforced path
+      </div>
+    </div>
+
+    <!-- SIMULATION PANEL (p5 canvas draws behind) -->
+    <div id="simPanel" class="panel"></div>
+
+    <!-- TABLE PANEL -->
+    <div id="tablePanel" class="panel">
+      <div class="box">
+        <header
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px 10px 8px;
+          "
+        >
+          <div style="font-weight: 800; letter-spacing: 0.3px">
+            GA Convergence Stats
+          </div>
+          <div>
+            <button class="btn" id="clearStats">🧹 Clear</button>
+            <button class="btn" id="exportCSV">📄 Export CSV</button>
+          </div>
+        </header>
+        <div style="height: calc(100% - 54px); overflow: auto">
+          <table id="stats">
+            <thead>
+              <tr>
+                <th>t (s)</th>
+                <th>Generations</th>
+                <th>Best Fitness</th>
+                <th>Avg Fitness</th>
+                <th>Best Len</th>
+                <th>Avg Len</th>
+                <th>Success %</th>
+                <th>Reinf μ</th>
+                <th>Diversity</th>
+                <th>ΔBest(5s)</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="10" id="summary">Waiting for data…</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS PANEL -->
+    <div id="chartPanel" class="panel">
+      <div class="box">
+        <div class="charts">
+          <div class="chartbox"><canvas id="chartBest"></canvas></div>
+          <div class="chartbox"><canvas id="chartAvg"></canvas></div>
+          <div class="chartbox"><canvas id="chartSuccess"></canvas></div>
+          <div class="chartbox"><canvas id="chartDiversity"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div id="ui">
+      <button id="strokeBtn" class="btn warn">⚡ Stroke</button>
+      <button id="regenBtn" class="btn primary">
+        ♻️ Start Cyclic Regeneration
+      </button>
+      <button id="resetBtn" class="btn">🔄 Reset</button>
+      <div class="chip">
+        Clusters: <span id="clusterInfo">3</span> ×
+        <span id="perCluster">42</span>
+      </div>
+      <div class="slider">
+        <span>Belief</span
+        ><input id="belief" type="range" min="0" max="100" value="70" /><span
+          id="beliefVal"
+          >0.70</span
+        >
+      </div>
+      <div class="slider">
+        <span>Damage %</span
+        ><input id="damage" type="range" min="0" max="60" value="22" /><span
+          id="damageVal"
+          >22%</span
+        >
+      </div>
+      <div class="slider">
+        <span>Speed</span
+        ><input id="speed" type="range" min="1" max="60" value="24" /><span
+          id="speedVal"
+          >24</span
+        >
+      </div>
+    </div>
+    <div id="msg">
+      Drag to pan · Wheel to zoom · <b>R</b> regen · <b>S</b> stroke
+    </div>
+
+    <script>
+      // ======= Tabs =======
+      let activeTab = 'sim';
+      const tabButtons = [];
+      document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.tabbtn').forEach((btn) => {
+          tabButtons.push(btn);
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+      });
+      function switchTab(name) {
+        activeTab = name;
+        tabButtons.forEach((b) =>
+          b.classList.toggle('active', b.dataset.tab === name)
+        );
+        document.getElementById('simPanel').style.display =
+          name === 'sim' ? 'block' : 'none';
+        document.getElementById('tablePanel').style.display =
+          name === 'table' ? 'block' : 'none';
+        document.getElementById('chartPanel').style.display =
+          name === 'charts' ? 'block' : 'none';
+        if (window._cnv) {
+          _cnv.elt.style.pointerEvents = name === 'sim' ? 'auto' : 'none';
+        }
+        if (name === 'charts' && chartsInited)
+          setTimeout(() => charts.forEach((c) => c.resize()), 50);
+      }
+      switchTab('sim');
+
+      // ======= Core State =======
+      let W, H;
+      let neurons = [];
+      let connections = [];
+      let clusters = [];
+      let damaged = new Set();
+      let edgeMap = new Map();
+      let adj = [];
+      let kLocal = 4,
+        kBridge = 2;
+      let ptsPerCluster = 42;
+      let clusterCount = 3;
+      let sourceTargets = [];
+      let population = [];
+      let bestPath = null;
+      let bestFitness = Number.NEGATIVE_INFINITY;
+      let belief = 0.7;
+      let maxPopulation = 40;
+      let regenRunning = false;
+      let signalParticles = [];
+      let cam = { x: 0, y: 0, z: 1 };
+      let t = 0;
+      let generations = 0;
+      let _cnv;
+
+      // ======= Stats =======
+      const statsRows = []; // newest first
+      let lastBestHistory = [];
+
+      // ======= Charts =======
+      let chartsInited = false;
+      let charts = [];
+      let chartData = {
+        labels: [],
+        best: [],
+        avg: [],
+        success: [],
+        diversity: [],
+      };
+      function initCharts() {
+        const make = (ctx, label, yTitle) =>
+          new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: chartData.labels,
+              datasets: [{ label, data: chartData[label.toLowerCase()] }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              scales: {
+                x: { ticks: { color: '#bcd1e7' } },
+                y: {
+                  ticks: { color: '#bcd1e7' },
+                  title: { display: true, text: yTitle, color: '#bcd1e7' },
+                },
+              },
+              plugins: { legend: { labels: { color: '#cfe3ff' } } },
+            },
+          });
+        charts = [
+          make(
+            document.getElementById('chartBest').getContext('2d'),
+            'Best',
+            'fitness'
+          ),
+          make(
+            document.getElementById('chartAvg').getContext('2d'),
+            'Avg',
+            'fitness'
+          ),
+          make(
+            document.getElementById('chartSuccess').getContext('2d'),
+            'Success',
+            '%'
+          ),
+          make(
+            document.getElementById('chartDiversity').getContext('2d'),
+            'Diversity',
+            '0–1'
+          ),
+        ];
+        chartsInited = true;
+      }
+
+      function pushChartPoint(nowSec, r) {
+        // keep last 180 points (3 minutes)
+        if (chartData.labels.length > 180) {
+          chartData.labels.shift();
+          chartData.best.shift();
+          chartData.avg.shift();
+          chartData.success.shift();
+          chartData.diversity.shift();
+        }
+        chartData.labels.push(nowSec);
+        chartData.best.push(r.best);
+        chartData.avg.push(r.avg);
+        chartData.success.push(r.success);
+        chartData.diversity.push(r.diversity);
+        if (chartsInited) charts.forEach((c) => c.update('none'));
+      }
+
+      // ======= p5 Setup =======
+      function setup() {
+        W = innerWidth;
+        H = innerHeight;
+        _cnv = createCanvas(W, H);
+        _cnv.elt.style.position = 'fixed';
+        _cnv.elt.style.inset = '0';
+        _cnv.elt.style.zIndex = '0';
+        _cnv.elt.style.pointerEvents = 'auto';
+        pixelDensity(1.25);
+        initScene();
+        initUI();
+        setInterval(sampleStats, 1000);
+        initCharts();
+      }
+      function windowResized() {
+        W = innerWidth;
+        H = innerHeight;
+        resizeCanvas(W, H);
+        if (chartsInited) charts.forEach((c) => c.resize());
+      }
+
+      function initScene() {
+        randomSeed(7);
+        neurons = [];
+        connections = [];
+        clusters = [];
+        damaged.clear();
+        edgeMap = new Map();
+        adj = [];
+        bestPath = null;
+        bestFitness = Number.NEGATIVE_INFINITY;
+        population = [];
+        signalParticles = [];
+        generations = 0;
+        lastBestHistory = [];
+        statsRows.length = 0;
+        chartData.labels.length = 0;
+        chartData.best.length = 0;
+        chartData.avg.length = 0;
+        chartData.success.length = 0;
+        chartData.diversity.length = 0;
+        renderStats();
+        if (chartsInited) charts.forEach((c) => c.update('none'));
+        const R = Math.min(W, H) * 0.26;
+        for (let i = 0; i < clusterCount; i++) {
+          const ang = map(i, 0, clusterCount, -PI * 0.7, PI * 0.7);
+          const cx = Math.cos(ang) * R * 1.2 + W / 2;
+          const cy = Math.sin(ang) * R * 0.7 + H / 2;
+          const col = color(150 + random(80), 160 + random(70), 255, 255);
+          clusters.push({ id: i, cx, cy, r: R * 0.7, col });
+        }
+        for (const cl of clusters) {
+          for (let i = 0; i < ptsPerCluster; i++) {
+            const rr = cl.r * (0.25 + random(0.7));
+            const th = random(TWO_PI);
+            const x = cl.cx + Math.cos(th) * rr + random(-14, 14);
+            const y = cl.cy + Math.sin(th) * rr + random(-14, 14);
+            const hueShift = random(-20, 35);
+            const c = color(
+              red(cl.col) + hueShift,
+              green(cl.col) + hueShift * 0.3,
+              blue(cl.col),
+              255
+            );
+            neurons.push({
+              x,
+              y,
+              cluster: cl.id,
+              glow: c,
+              id: neurons.length,
+              phase: random(TWO_PI),
+            });
+          }
+        }
+        for (let i = 0; i < neurons.length; i++) {
+          const n = neurons[i];
+          const local = nearest(
+            i,
+            (j) => neurons[j].cluster === n.cluster,
+            kLocal + 2
+          );
+          for (const j of local) addConnection(i, j, 1.0);
+        }
+        for (let i = 0; i < neurons.length; i++) {
+          const n = neurons[i];
+          const bridges = nearest(
+            i,
+            (j) => neurons[j].cluster !== n.cluster,
+            kBridge
+          );
+          for (const j of bridges) addConnection(i, j, 0.7);
+        }
+        buildEdgeStructures();
+        const groups = neurons.reduce((m, n) => {
+          (m[n.cluster] ??= []).push(n);
+          return m;
+        }, {});
+        const c0 = groups[0],
+          cLast = groups[clusterCount - 1];
+        sourceTargets = [];
+        for (let i = 0; i < 3; i++)
+          sourceTargets.push({
+            src: randomPick(c0).id,
+            dst: randomPick(cLast).id,
+          });
+        seedPopulation();
+      }
+
+      // ======= Helpers =======
+      function addConnection(a, b, w) {
+        if (a === b) return;
+        if (a > b) {
+          const tmp = a;
+          a = b;
+          b = tmp;
+        }
+        const key = a + '-' + b;
+        if (edgeMap.has(key)) return;
+        const e = { a, b, w, reinforced: 0 };
+        connections.push(e);
+        edgeMap.set(key, e);
+      }
+      function buildEdgeStructures() {
+        adj = Array.from({ length: neurons.length }, () => []);
+        for (const e of connections) {
+          adj[e.a].push(e.b);
+          adj[e.b].push(e.a);
+        }
+      }
+      function edgeKey(a, b) {
+        return a < b ? a + '-' + b : b + '-' + a;
+      }
+      function dist2Idx(i, j) {
+        const dx = neurons[i].x - neurons[j].x,
+          dy = neurons[i].y - neurons[j].y;
+        return dx * dx + dy * dy;
+      }
+      function randomPick(arr) {
+        return arr[(Math.random() * arr.length) | 0];
+      }
+      function nearest(i, predicate, k) {
+        const out = [],
+          d = [];
+        for (let j = 0; j < neurons.length; j++)
+          if (j !== i && predicate(j)) {
+            const dd = dist2Idx(i, j);
+            if (out.length < k) {
+              out.push(j);
+              d.push(dd);
+            } else {
+              let mi = 0,
+                md = d[0];
+              for (let m = 1; m < d.length; m++)
+                if (d[m] > md) {
+                  md = d[m];
+                  mi = m;
+                }
+              if (dd < md) {
+                d[mi] = dd;
+                out[mi] = j;
+              }
+            }
+          }
+        return out;
+      }
+      function neighbors(i) {
+        return adj[i] || [];
+      }
+
+      // ======= GA =======
+      function seedPopulation() {
+        population = [];
+        for (let i = 0; i < maxPopulation; i++) population.push(randomPath());
+      }
+      function randomPath() {
+        const goal = randomPick(sourceTargets);
+        const src = goal.src,
+          dst = goal.dst;
+        const visited = new Set([src]);
+        const nodes = [src];
+        let cur = src,
+          steps = 0;
+        const maxSteps = 140;
+        while (cur !== dst && steps < maxSteps) {
+          const nbrs = neighbors(cur).filter((n) => !visited.has(n));
+          if (nbrs.length === 0) {
+            if (nodes.length > 1) {
+              nodes.pop();
+              cur = nodes[nodes.length - 1];
+              steps++;
+              continue;
+            } else break;
+          }
+          const weights = nbrs.map((n) => edgePreference(cur, n));
+          const nxt = pickWeighted(nbrs, weights);
+          visited.add(nxt);
+          nodes.push(nxt);
+          cur = nxt;
+          steps++;
+        }
+        return { nodes, goal };
+      }
+      function edgePreference(a, b) {
+        const dam = damaged.has(a) || damaged.has(b) ? 0.15 : 1.0;
+        const e = edgeMap.get(edgeKey(a, b));
+        const reinforce = 1 + (e?.reinforced || 0) * 0.7;
+        return (reinforce * dam) / (0.1 + Math.sqrt(dist2Idx(a, b)) * 0.01);
+      }
+      function pickWeighted(items, w) {
+        let s = 0;
+        for (const v of w) s += v;
+        let r = Math.random() * s;
+        for (let i = 0; i < items.length; i++) {
+          r -= w[i];
+          if (r <= 0) return items[i];
+        }
+        return items[items.length - 1];
+      }
+      function pathFitness(p) {
+        const dst = p.goal.dst;
+        const ok = p.nodes[p.nodes.length - 1] === dst;
+        let len = 0,
+          pen = 0,
+          bonus = 0;
+        for (let i = 0; i < p.nodes.length - 1; i++) {
+          const a = p.nodes[i],
+            b = p.nodes[i + 1];
+          len += Math.sqrt(dist2Idx(a, b));
+          if (damaged.has(a) || damaged.has(b)) pen += 80;
+          const e = edgeMap.get(edgeKey(a, b));
+          if (e) bonus += e.reinforced * 20;
+        }
+        const base = (ok ? 2000 : 200) - len - pen + bonus;
+        const optimism = map(belief, 0, 1, 0.7, 1.6);
+        return base * optimism;
+      }
+      function evolveOnce() {
+        if (population.length === 0) seedPopulation();
+        const scored = population
+          .map((p) => ({ p, f: pathFitness(p) }))
+          .sort((a, b) => b.f - a.f);
+        generations++;
+        if (scored[0].f > bestFitness) {
+          bestFitness = scored[0].f;
+          bestPath = scored[0].p;
+          reinforcePath(bestPath, 0.02);
+          spawnSignals(bestPath);
+        }
+        const eliteCt = Math.max(4, Math.floor(scored.length * 0.3));
+        const elite = scored.slice(0, eliteCt).map((x) => x.p);
+        const next = [...elite];
+        while (next.length < maxPopulation) {
+          const a = randomPick(elite),
+            b = randomPick(elite);
+          next.push(mut(crossover(a, b)));
+        }
+        population = next;
+      }
+      function crossover(a, b) {
+        const setB = new Set(b.nodes);
+        const joint = a.nodes.find((n) => setB.has(n));
+        if (!joint) {
+          const cutA =
+            (a.nodes.length * Math.random() * 0.4 + a.nodes.length * 0.3) | 0;
+          const cutB =
+            (b.nodes.length * Math.random() * 0.4 + b.nodes.length * 0.3) | 0;
+          const nodes = [
+            ...a.nodes.slice(0, cutA),
+            ...b.nodes.slice(cutB),
+          ].filter((n, i, self) => self.indexOf(n) === i);
+          return { nodes, goal: Math.random() < 0.5 ? a.goal : b.goal };
+        }
+        const ia = a.nodes.indexOf(joint),
+          ib = b.nodes.indexOf(joint);
+        const nodes = [...a.nodes.slice(0, ia + 1), ...b.nodes.slice(ib + 1)];
+        return {
+          nodes: dedupe(nodes),
+          goal: Math.random() < 0.5 ? a.goal : b.goal,
+        };
+      }
+      function dedupe(arr) {
+        const out = [],
+          seen = new Set();
+        for (const n of arr) {
+          if (!seen.has(n)) {
+            out.push(n);
+            seen.add(n);
+          }
+        }
+        return out;
+      }
+      function mut(p) {
+        if (p.nodes.length < 3) return p;
+        if (Math.random() < 0.6) {
+          const i = 1 + ((Math.random() * (p.nodes.length - 2)) | 0);
+          const base = p.nodes[i];
+          const nbrs = neighbors(base);
+          if (nbrs.length) {
+            const n = randomPick(nbrs);
+            p.nodes.splice(i, 0, n);
+            p.nodes = pruneDeadEnds(p.nodes);
+          }
+        }
+        return p;
+      }
+      function pruneDeadEnds(nodes) {
+        const out = [nodes[0]];
+        for (let i = 1; i < nodes.length; i++) {
+          const a = out[out.length - 1],
+            b = nodes[i];
+          if (!edgeMap.get(edgeKey(a, b))) break;
+          else out.push(b);
+        }
+        return out;
+      }
+      function reinforcePath(p, amt) {
+        for (let i = 0; i < p.nodes.length - 1; i++) {
+          const a = p.nodes[i],
+            b = p.nodes[i + 1];
+          const e = edgeMap.get(edgeKey(a, b));
+          if (e) e.reinforced = Math.min(1, e.reinforced + amt);
+        }
+      }
+      function spawnSignals(p) {
+        if (!p || p.nodes.length < 2) return;
+        for (let s = 0; s < 6; s++)
+          signalParticles.push({
+            seg: 0,
+            t: 0,
+            speed: 0.02 + Math.random() * 0.03,
+            nodes: [...p.nodes],
+            life: 1,
+          });
+      }
+
+      // ======= Interaction =======
+      let isPanning = false;
+      let lastMouse = [0, 0];
+      function overUI(target) {
+        return !!(
+          target &&
+          target.closest &&
+          target.closest(
+            '#ui, .legend, .title, #tabs, #tablePanel, #chartPanel'
+          )
+        );
+      }
+      function mousePressed() {
+        if (activeTab !== 'sim' || overUI(window.event?.target)) return;
+        isPanning = true;
+        lastMouse = [mouseX, mouseY];
+      }
+      function mouseReleased() {
+        isPanning = false;
+      }
+      function mouseDragged() {
+        if (activeTab !== 'sim' || overUI(window.event?.target)) return;
+        if (isPanning) {
+          cam.x += (mouseX - lastMouse[0]) / cam.z;
+          cam.y += (mouseY - lastMouse[1]) / cam.z;
+          lastMouse = [mouseX, mouseY];
+        }
+      }
+      function mouseWheel(e) {
+        if (activeTab !== 'sim' || overUI(e.target)) return; // allow normal scroll outside sim
+        cam.z *= e.deltaY > 0 ? 0.93 : 1.07;
+        cam.z = constrain(cam.z, 0.4, 2.6);
+        return false; // prevent page scroll only for sim zooming
+      }
+      function keyPressed() {
+        if (key === 'r' || key === 'R') toggleRegen();
+        if (key === 's' || key === 'S') applyStroke();
+      }
+      function toggleRegen() {
+        regenRunning = !regenRunning;
+        document.getElementById('regenBtn').textContent = regenRunning
+          ? '⏸ Pause Cyclic Regeneration'
+          : '♻️ Start Cyclic Regeneration';
+      }
+      function applyStroke() {
+        damaged.clear();
+        const pct = parseInt(document.getElementById('damage').value) / 100;
+        const idsByCluster = {};
+        neurons.forEach((n, i) => {
+          (idsByCluster[n.cluster] ??= []).push(i);
+        });
+        for (const cid in idsByCluster) {
+          const arr = idsByCluster[cid];
+          shuffle(arr);
+          const cut = Math.floor(
+            arr.length * pct * 0.6 + Math.random() * arr.length * pct * 0.4
+          );
+          for (let i = 0; i < cut; i++) damaged.add(arr[i]);
+        }
+        bestPath = null;
+        bestFitness = Number.NEGATIVE_INFINITY;
+        seedPopulation();
+      }
+      function resetAll() {
+        initScene();
+      }
+      function shuffle(a) {
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = (Math.random() * (i + 1)) | 0;
+          const tmp = a[i];
+          a[i] = a[j];
+          a[j] = tmp;
+        }
+      }
+
+      // ======= Draw =======
+      function draw() {
+        t += 1 / 60;
+        background(5, 10, 26);
+        // background glow
+        push();
+        translate(W / 2, H / 2);
+        noStroke();
+        for (let i = 0; i < 6; i++) {
+          const r = map(i, 0, 5, 260, 900);
+          const a = map(i, 0, 5, 40, 6);
+          fill(20, 60 + i * 20, 120 + i * 25, a);
+          ellipse(0, 0, r * 2, r * 2);
+        }
+        pop();
+
+        // network
+        push();
+        scale(cam.z);
+        translate(cam.x, cam.y);
+        blendMode(ADD);
+        strokeWeight(1.2);
+        for (const e of connections) {
+          const a = neurons[e.a],
+            b = neurons[e.b];
+          if (damaged.has(e.a) || damaged.has(e.b)) stroke(120, 60, 60, 20);
+          else stroke(90, 150, 240, 20 + e.reinforced * 120);
+          line(a.x, a.y, b.x, b.y);
+        }
+        if (bestPath && bestPath.nodes.length > 1) {
+          strokeWeight(3.2);
+          stroke(92, 255, 135, 220);
+          for (let i = 0; i < bestPath.nodes.length - 1; i++) {
+            const a = neurons[bestPath.nodes[i]],
+              b = neurons[bestPath.nodes[i + 1]];
+            line(a.x, a.y, b.x, b.y);
+          }
+        }
+        noStroke();
+        for (const n of neurons) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 2 + n.phase);
+          const bad = damaged.has(n.id);
+          const base = bad
+            ? [255, 107, 107]
+            : [red(n.glow), green(n.glow), blue(n.glow)];
+          for (let r = 16; r >= 4; r -= 4) {
+            const a = map(r, 16, 4, 16, 180) * (0.8 + pulse * 0.2);
+            fill(base[0], base[1], base[2], a);
+            circle(n.x, n.y, r * 2);
+          }
+          fill(240, 250, 255, 240);
+          circle(n.x, n.y, 3.5 + pulse * 1.2);
+        }
+        updateSignals();
+        pop();
+
+        // GA speed
+        const speed = parseInt(document.getElementById('speed').value);
+        if (regenRunning) {
+          const iters = speed * 160;
+          for (let i = 0; i < iters; i++) evolveOnce();
+        }
+      }
+      function updateSignals() {
+        if (signalParticles.length === 0) return;
+        noStroke();
+        for (const s of signalParticles) {
+          const a = neurons[s.nodes[s.seg]],
+            b = neurons[s.nodes[s.seg + 1]];
+          s.t += s.speed;
+          if (s.t >= 1) {
+            s.t = 0;
+            s.seg++;
+            if (s.seg >= s.nodes.length - 1) {
+              s.life -= 0.34;
+              s.seg = 0;
+            }
+          }
+          const x = lerp(a.x, b.x, s.t),
+            y = lerp(a.y, b.y, s.t);
+          for (let r = 20; r >= 6; r -= 4) {
+            fill(255, 240, 160, map(r, 20, 6, 20, 120));
+            circle(x, y, r);
+          }
+          fill(255, 250, 230, 240);
+          circle(x, y, 4.5);
+        }
+        signalParticles = signalParticles.filter((s) => s.life > 0);
+      }
+
+      // ======= UI Wiring =======
+      function initUI() {
+        const strokeBtn = $('strokeBtn'),
+          regenBtn = $('regenBtn'),
+          resetBtn = $('resetBtn');
+        const beliefSlider = $('belief'),
+          beliefVal = $('beliefVal');
+        const dmg = $('damage'),
+          dmgVal = $('damageVal');
+        const spd = $('speed'),
+          spdVal = $('speedVal');
+        $('clearStats').onclick = () => {
+          statsRows.length = 0;
+          lastBestHistory = [];
+          renderStats();
+          chartData.labels.length = 0;
+          chartData.best.length = 0;
+          chartData.avg.length = 0;
+          chartData.success.length = 0;
+          chartData.diversity.length = 0;
+          if (chartsInited) charts.forEach((c) => c.update('none'));
+        };
+        $('exportCSV').onclick = exportCSV;
+        strokeBtn.onclick = applyStroke;
+        regenBtn.onclick = toggleRegen;
+        resetBtn.onclick = resetAll;
+        beliefSlider.oninput = (e) => {
+          belief = +e.target.value / 100;
+          beliefVal.textContent = belief.toFixed(2);
+        };
+        dmg.oninput = (e) => {
+          dmgVal.textContent = e.target.value + '%';
+        };
+        spd.oninput = (e) => {
+          spdVal.textContent = e.target.value;
+        };
+      }
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      // ======= Stats Sampling & Table =======
+      function sampleStats() {
+        const nowSec = Math.floor(performance.now() / 1000);
+        if (population.length === 0) return;
+        const fits = population.map((p) => pathFitness(p));
+        const best = Math.max(...fits);
+        const avg = fits.reduce((a, b) => a + b, 0) / fits.length;
+        const lens = population.map((p) => p.nodes.length);
+        const blen = bestPath ? bestPath.nodes.length : 0;
+        const alen = lens.reduce((a, b) => a + b, 0) / lens.length;
+        const success =
+          (population.filter((p) => p.nodes[p.nodes.length - 1] === p.goal.dst)
+            .length /
+            population.length) *
+          100;
+        let reinfSum = 0;
+        for (const e of connections) reinfSum += e.reinforced;
+        const reinfMean = reinfSum / Math.max(1, connections.length);
+        const uniqNodes = new Set(population.flatMap((p) => p.nodes)).size;
+        const diversity = uniqNodes / Math.max(1, neurons.length);
+        lastBestHistory.push(bestFitness);
+        if (lastBestHistory.length > 5) lastBestHistory.shift();
+        const deltaBest5 =
+          lastBestHistory.length >= 2
+            ? lastBestHistory[lastBestHistory.length - 1] - lastBestHistory[0]
+            : 0;
+
+        const row = {
+          time: nowSec,
+          gens: generations,
+          best: round(bestFitness, 2),
+          avg: round(avg, 2),
+          blen,
+          alen: round(alen, 1),
+          success: round(success, 1),
+          reinfMean: round(reinfMean, 3),
+          diversity: round(diversity, 3),
+          deltaBest5: round(deltaBest5, 2),
+        };
+        statsRows.unshift(row);
+        if (statsRows.length > 300) statsRows.pop();
+        renderStats();
+        pushChartPoint(nowSec, row);
+      }
+      function round(v, n) {
+        const f = Math.pow(10, n);
+        return Math.round(v * f) / f;
+      }
+      function renderStats() {
+        const body = $('statsBody');
+        const dv = (v) =>
+          v === null || v === undefined || !Number.isFinite(v) ? '—' : v;
+        body.innerHTML = statsRows
+          .map(
+            (r) => `<tr>
+          <td>${dv(r.time)}</td><td>${dv(r.gens)}</td><td>${dv(
+              r.best
+            )}</td><td>${dv(r.avg)}</td>
+          <td>${dv(r.blen)}</td><td>${dv(r.alen)}</td><td>${dv(r.success)}</td>
+          <td>${dv(r.reinfMean)}</td><td>${dv(r.diversity)}</td><td>${dv(
+              r.deltaBest5
+            )}</td>
+        </tr>`
+          )
+          .join('');
+        const s = $('summary');
+        if (statsRows.length) {
+          const r = statsRows[0];
+          const paused = regenRunning ? '' : ' · ⏸ paused';
+          s.textContent = `t=${dv(r.time)}s · gens=${dv(r.gens)} · best=${dv(
+            r.best
+          )} · success=${dv(r.success)}% · Δbest(5s)=${dv(
+            r.deltaBest5
+          )}${paused}`;
+        } else {
+          s.textContent = 'Waiting for data…';
+        }
+      }
+      function exportCSV() {
+        try {
+          if (!statsRows.length) {
+            alert('No data to export.');
+            return;
+          }
+          const header = [
+            'time',
+            'generations',
+            'best_fitness',
+            'avg_fitness',
+            'best_len',
+            'avg_len',
+            'success_pct',
+            'reinforce_mean',
+            'diversity',
+            'delta_best_5s',
+          ];
+          const escapeCSV = (v) => {
+            if (v === null || v === undefined || !Number.isFinite(v)) return '';
+            const s = String(v);
+            return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+          };
+          const lines = [header.join(',')];
+          for (const r of [...statsRows].reverse()) {
+            const row = [
+              r.time,
+              r.gens,
+              r.best,
+              r.avg,
+              r.blen,
+              r.alen,
+              r.success,
+              r.reinfMean,
+              r.diversity,
+              r.deltaBest5,
+            ]
+              .map(escapeCSV)
+              .join(',');
+            lines.push(row);
+          }
+          const csv = lines.join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'ga_convergence_stats.csv';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+        } catch (err) {
+          console.error(err);
+          alert('Export failed: ' + err.message);
+        }
+      }
+    </script>
+  </body>
+</html>
